@@ -22,7 +22,7 @@
 !> 2023-10-25 | Eric James     | Bug fix for invalid land category in CRTM
 !> 2025-03-10 | Hua Leighton   | Added channel 12 and 13 in ssmis-f17 
 !> 2025-09-05 | Gillian Petro  | Remove legacy satellite products: amsre (483-86), tim (488-91), and ssmi(s) TB (492-499)
-!> 2026-04-23 | Wen Meng       | Correct solar zenith angle calculation
+!> 2026-04-21 | Wen Meng       | Correct solar zenith angle calculation
 !>
 !> @author Chuang @date 2007-01-17
 !---------------------------------------------------------------------------

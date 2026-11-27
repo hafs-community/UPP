@@ -1,5 +1,6 @@
 sfs_test 00:01:20
 aqm_test 00:00:30
+aigfs_test 00:00:30
 nmmb_test 00:03:00
 gefsv12_test 00:01:00
 gefsv13_test 00:02:00
@@ -10,6 +11,5 @@ hafs_test 00:01:00
 mpas_test 00:02:30
 mpas_hfip_test 00:05:00
 gcafs_test 00:03:15
-rrfs_test 00:12:00
-rrfs_ifi_missing 00:04:00
+rrfs_test 00:17:00
 gfs_test 00:26:00

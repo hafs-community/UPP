@@ -38,16 +38,26 @@
 !>                           | correct the initial assignment of ZINT;
 !>                           | simplify/refactor the re-assignment of ZINT using the hypsometric equation;
 !>                           | add numerous descriptive comments.
-!>
+!> 2026-03-20 | Jaymes Kenyon| Add mixing length (EL_PBL), reciprocal of the Obukhov length (RMOL), and some 
+!>                           | descriptive comments for other fields
+!> 2026-04-22 | Alyson Stahl | Fix rank mismatch warnings for gcc compiler by adding
+!>                           | PT_tmp3d, SLLEVEL_tmp, and SLDPTH_tmp arrays
+!> 2026-04-30 | Eric James   | Add smoke_fine tracer,  biomass burning
+!>                           | emissions, FRP, and hourly wildfire potential for MPAS
+!> 2026-07-21 | Eric James   | Update reading of AOD for MPAS: AOD is output as a 2D variable from MPAS/MPASSIT.  
+!>                           | Also add outputting of second Mie-based AOD output for testing in MPAS
+!> 2027-09-22 | Eric James   | Read in dust and coarse dust from MPAS in order to allow correct 
+!>                             calculation of aerosol layer heights.
+
 !> @author Jaymes Kenyon (GSL) @date 2024-08-14
 
       SUBROUTINE INITPOST_MPAS
 
-      use vrbls4d, only: dust, smoke
+      use vrbls4d, only: dust, smoke, ebb, fv3dust, coarsepm
       use vrbls3d, only: t, u, uh, v, vh, wh, q, pmid, t, omga, pint, alpint,      &
               qqr, qqs, qqi, qqg, qqnw, qqni, qqnr, qqng, cwm, qqw, qqi, qqr, qqs, extcof55,&
               q2, zint, zmid, ttnd, cfr, cfr_raw, qc_bl, REF_10CM,                 &
-              qqnwfa,qqnifa,taod5503d,aextc55
+              qqnwfa,qqnifa,el_pbl
       use vrbls2d, only: tmax, qrmax, htop, hbot, cuppt, fis, cfrach, cfracl,      &
               sr, cfrach, cfracm, wspd10max, w_up_max, w_dn_max, w_mean, refd_max, &
               up_heli_max, up_heli_max16, grpl_max, up_heli, up_heli16,            &
@@ -60,13 +70,13 @@
               prate_max,max_prate_1min,max_prate_5min,max_prate_10min,             &
               nca_refd, qv2m, qshltr, smstav, ssroff, bgroff,                      &
               vegfrc, acsnow, cmc, sst, thz0, qs, qvg,                             &
-              z0, ustar, radot, ths, acsnom, cuprec, ancprc, acprec,               &
+              z0, ustar, rmol, radot, ths, acsnom, cuprec, ancprc, acprec,         &
               rainc_bucket, pcp_bucket, cprate, prec, snownc, snow_bucket,         &
-              graup_bucket, hail_bucket, swddni, swddif, mean_frp,                 &
+              graup_bucket, hail_bucket, swddni, swddif, mean_frp, hwp,            &
               acgraup, acfrain,                                                    &
               graupelnc, albedo, rswin, rswout, swdnbc, swddnic,                   &
               swddifc, swupbc, swupt, czen, czmean, rlwin, lwdnbc, lwupbc,         &
-              rainnc_bucket, taod5502d, aerasy2d, aerssa2d, lwp, iwp,              &
+              rainnc_bucket, taod5502d, taod5502d_simple, aerasy2d, aerssa2d, lwp, iwp,&
               sigt4, rlwtoa, rswinc, aswin, aswout, alwin, alwout, alwtoa, aswtoa, &
               tg, soiltb, twbs, qwbs,grnflx, sfcshx, sfclhx, subshx, snopcx,       &
               sfcuvx, potevp, ncfrcv, ncfrst, sno, si, pctsno, snonc, tsnow,       &
@@ -126,6 +136,9 @@
       INTEGER IDUMMY ( IM, JM )
       REAL,allocatable ::  DUM3D ( :, :, : )
 !      REAL DUM3D2 ( IM+1, JM+1, LM+1 )
+      real :: PT_tmp3d(1,1,1)
+      real, allocatable :: SLLEVEL_tmp(:,:,:)
+      real, allocatable :: SLDPTH_tmp(:,:,:)
  
       integer js,je,jev,iyear,imn,iday,itmp,ioutcount,istatus,          &
               ii,jj,ll,i,j,l,nrdlw,nrdsw,n,igdout,irtn,idyvald,         &
@@ -135,7 +148,6 @@
       real LAT
 
       integer jdn, numr, ic, jc, ierr
-      integer, external :: iw3jdn
       real sun_zenith,sun_azimuth, ptop_low, ptop_mid, ptop_high
 
 !***********************************************************************
@@ -474,7 +486,6 @@
 
 ! extinction coef for aerosol
       extcof55=0.
-      aextc55=0.
       
       VarName='QCLOUD'
       call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,         &
@@ -723,11 +734,22 @@
          end do
       ENDIF
 
+      VarName='E_BB_OUT_SMOKE_FINE'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,       &
+        IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
+      do l = 1, lm
+       do j = jsta_2l, jend_2u
+        do i = 1, im
+          ebb ( i, j, l, 1 ) = dum3d ( i, j, l )
+        end do
+       end do
+      end do
 
 ! Pressure at model top
       VarName='P_TOP'
-      call getVariable(fileName,DateStr,DataHandle,VarName,PT,           & 
+      call getVariable(fileName,DateStr,DataHandle,VarName,PT_tmp3d,    & 
         1,1,1,1,1,1,1,1)
+      PT = PT_tmp3d(1,1,1)
        DO I=1,IM
         DO J=JS,JE
           PINT (I,J,1)  = PT
@@ -903,27 +925,27 @@
       ENDIF  ! IF(MODELNAME == 'RAPR')THEN
 
 !
-! E. James - 8 Dec 2017: this is for HRRR-smoke; it needs to be after ZINT
-! is defined.
+! E. James - 21 Jul 2026: In MPAS, AOD is calculated in model and is
+! output as a 2-D field.  AOD550_SIMPLE is the original calculation used
+! in HRRR and RRFSv1.  AOD550 is the new Mie calculation (for testing).
 !
-      VarName='AOD3D_SMOKE'
-      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D, &
-        IM+1,1,JM+1,LM+1,IM, JS,JE,LM)
-      do l = 1, lm
-       do j = jsta_2l, jend_2u
-        do i = 1, im
-            taod5503d ( i, j, l ) = dum3d ( i, j, l )
-            dz = ZINT( i, j, l ) - ZINT( i, j, l+1 )
-            aextc55 ( i, j, l ) = taod5503d ( i, j, l ) / dz
+      VarName='AOD550_SIMPLE'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &
+        IM,1,JM,1,IM,JS,JE,1)
+      DO J=Jsta,jend
+      DO I=1,IM
+            taod5502d_simple ( i, j ) = dummy ( i, j )
+      END DO
+      END DO
 
-            if( me==0 .and. i==im/2 .and. j==(jsta+jend)/2 ) then
-              print*,'sample TAOD5503D= ',i,j,l,TAOD5503D( i, j, l )
-              print*,'sample dz= ',dz
-              print*,'sample AEXTC55= ',i,j,l,AEXTC55( i, j, l )
-            endif
-        end do
-       end do
-      end do
+      VarName='AOD550'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &
+        IM,1,JM,1,IM,JS,JE,1)
+      DO J=Jsta,jend
+      DO I=1,IM
+            taod5502d ( i, j ) = dummy ( i, j )
+      END DO
+      END DO
 
 ! get 3-d soil variables
       VarName='SMOIS'
@@ -1038,6 +1060,17 @@
        end do
       end do 
 
+      VarName='EL_PBL'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,        &
+         IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
+      do l=1,lm
+       do j = jsta_2l, jend_2u
+        do i = 1, im
+            EL_PBL ( i, j, l ) = dum3d ( i, j, l )
+        end do
+       end do
+      end do
+
       IF(MODELNAME == 'RAPR')THEN
 ! J. Kenyon - 4 Apr 2019:  revised cloud-cover diagnostics for RAP/HRRR
           PTOP_LOW  = 64200.
@@ -1064,10 +1097,10 @@
           enddo
       ENDIF
 
-! GRAUP
-! E. James - 8 Dec 2017: SMOKE from WRF-CHEM
 !
-     VarName='smoke'
+! E. James - 30 Apr 2026: SMOKE_FINE from MPAS
+!
+     VarName='SMOKE_FINE'
       call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,        & 
          IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
       do l = 1,lm
@@ -1077,19 +1110,28 @@
         end do
        end do
       end do
-!!
-!! E. James - 8 Dec 2017: tracer_2a is anthropogenic aerosol, not used
-!!
-!     VarName='tracer_2a'
-!      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,        & 
-!         IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
-!      do l=1,lm
-!       do j = jsta_2l, jend_2u
-!        do i = 1, im
-!            SMOKE ( i, j, l, 2) = dum3d ( i, j, l )
-!        end do
-!       end do
-!      end do
+
+     VarName='DUST_FINE'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,        & 
+         IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
+      do l = 1,lm
+       do j = jsta_2l, jend_2u
+        do i = 1, im
+            FV3DUST ( i, j, l, 1) = dum3d ( i, j, l )
+        end do
+       end do
+      end do
+
+     VarName='COARSEPM'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUM3D,        & 
+         IM+1,1,JM+1,LM+1,IM,JS,JE,LM)
+      do l = 1,lm
+       do j = jsta_2l, jend_2u
+        do i = 1, im
+            COARSEPM ( i, j, l, 1) = dum3d ( i, j, l )
+        end do
+       end do
+      end do
 
 ! CRA DUST FROM WRF-CHEM
 if(1==2) then
@@ -1210,12 +1252,18 @@ endif  ! 1==2
       SLDPTH=0.0 !Assign bogus value
 
       IF(iSF_SURFACE_PHYSICS==3)then ! RUC LSM - use depths of center of soil layer
-       call getVariable(fileName,DateStr,DataHandle,'ZS',SLLEVEL,  &
+       allocate(SLLEVEL_tmp(NSOIL,1,1))
+       call getVariable(fileName,DateStr,DataHandle,'ZS',SLLEVEL_tmp,  &
         NSOIL,1,1,1,NSOIL,1,1,1)
+       SLLEVEL(:) = SLLEVEL_tmp(:,1,1)
+       deallocate(SLLEVEL_tmp)
        if (me==0) print*,'SLLEVEL= ',(SLLEVEL(N),N=1,NSOIL)
       ELSE ! Other LSMs (e.g., Noah) - use thicknesses of soil layers
-       call getVariable(fileName,DateStr,DataHandle,'DZS',SLDPTH,  &
+       allocate(SLDPTH_tmp(NSOIL,1,1))
+       call getVariable(fileName,DateStr,DataHandle,'DZS',SLDPTH_tmp,  &
         NSOIL,1,1,1,NSOIL,1,1,1)
+       SLDPTH(:) = SLDPTH_tmp(:,1,1)
+       deallocate(SLDPTH_tmp)
        if (me==0) print*,'SLDPTH= ',(SLDPTH(N),N=1,NSOIL)
       END IF
 
@@ -1820,6 +1868,7 @@ endif  ! 1==2
         end do
        end do
 
+!-- Aerodynamic roughness length
       IF(MODELNAME == 'RAPR')THEN
          VarName='ZNT'
          call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &
@@ -1840,6 +1889,7 @@ endif  ! 1==2
           end do
       END IF
 
+!-- Friction velocity
       VarName='UST'
       call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &
         IM,1,JM,1,IM,JS,JE,1)
@@ -1848,7 +1898,16 @@ endif  ! 1==2
             USTAR( i, j ) = dummy ( i, j )
         end do
        end do
-!       print*,'USTAR at ',ii,jj,' = ',USTAR(ii,jj)
+
+!-- Reciprocal of the Obukhov length (i.e., 1/L)
+      VarName='RMOL'
+      call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &
+        IM,1,JM,1,IM,JS,JE,1)
+       do j = jsta_2l, jend_2u
+        do i = 1, im
+            RMOL( i, j ) = dummy ( i, j )
+        end do
+       end do
 
       VarName='TSK'
       call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,        &  
@@ -2224,23 +2283,23 @@ endif  ! 1==2
 !
 ! E. James - 8 Dec 2017: Fire Radiative Power from HRRR-smoke
 !
-      VarName='MEAN_FRP'
+      VarName='FRP_OUT'
 ! Mean fire radiative power
       call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY, &
         IM,1,JM,1,IM,JS,JE,1)
        do j = jsta_2l, jend_2u
         do i = 1, im
-             MEAN_FRP ( i, j ) = dummy ( i, j )
+             MEAN_FRP ( i, j ) = 0.000001*dummy ( i, j )
         end do
        end do
 
-      VarName='TAOD5502D'
-! Total aerosol optical depth
+      VarName='HWP'
+! Hourly wildfire potential
       call getVariable(fileName,DateStr,DataHandle,VarName,DUMMY,     &
-       IM,1,JM,1,IM,JS,JE,1)
+        IM,1,JM,1,IM,JS,JE,1)
        do j = jsta_2l, jend_2u
         do i = 1, im
-            TAOD5502D ( i, j ) = dummy ( i, j )
+             HWP ( i, j ) = dummy ( i, j )
         end do
        end do
 
@@ -2654,7 +2713,7 @@ endif  ! 1==2
        end do
       ELSE
 
-        jdn=iw3jdn(idat(3),idat(1),idat(2))
+        call w3fs13(idat(3),idat(1),idat(2),jdn)
         do j=jsta,jend
          do i=1,im
              call zensun(jdn,float(idat(4)),gdlat(i,j),gdlon(i,j)     &

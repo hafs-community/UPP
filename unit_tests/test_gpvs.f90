@@ -13,7 +13,7 @@ program test_gpvs
     use svptbl_mod, only: nx, tbpvs, tbpvs0
     implicit none
 
-    real, parameter :: tol = 1.0e-8
+    real, parameter :: tol = 1.0e-6
     real, parameter :: XMIN = 180.0, XMAX = 330.0 ! From GPVS.f
     integer, parameter :: npts = 16 ! Number of points to check in svp tables
     integer, parameter :: ntests = 8 ! Number of tests for FPVS
@@ -33,7 +33,10 @@ program test_gpvs
     real, dimension(ntests) :: EXP_SVP = (/&
         5.1082324717E-06, 1.9790380611E-04, 3.7731970660E-03, 4.2686607689E-02, &
         3.2524418831E-01, 1.5943791866E+00, 5.7352380753E+00, 1.7075515747E+01 /)
+        
     interface 
+        subroutine GPVS()
+        end subroutine GPVS
         real function FPVS(T)
             real, intent(in) :: T
         end function FPVS

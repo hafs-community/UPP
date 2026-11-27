@@ -27,8 +27,6 @@ ALL_TXT= \
   ./gfs/postxconfig-NT-gfs-f00-two.txt \
   ./gefs/postxconfig-NT-gefs.txt \
   ./gefs/postxconfig-NT-gefs-f00.txt \
-  ./gefs/postxconfig-NT-gefs-aerosol.txt \
-  ./gefs/postxconfig-NT-gefs-f00-aerosol.txt \
   ./wafs/postxconfig-NT-gfs-wafs-anl.txt \
   ./wafs/postxconfig-NT-gfs-wafs-ext.txt \
   ./wafs/postxconfig-NT-gfs-wafs.txt \
@@ -55,18 +53,20 @@ ALL_TXT= \
   ./rrfs/postxconfig-NT-rrfs_firewx_f00.txt \
   ./rrfs/postxconfig-NT-rrfs_firewx_f01.txt \
   ./mpas/postxconfig-NT-rrfs_mpas.txt \
+  ./mpas/postxconfig-NT-rrfs_mpas_L55.txt \
+  ./mpas/postxconfig-NT-rrfs_mpas_L65.txt \
+  ./mpas/postxconfig-NT-rrfs_mpas_fwx1p25_L55.txt \
   ./mpas/postxconfig-NT-hfip_mpas.txt \
   ./mpas/postxconfig-NT-global_mpas.txt \
   ./mpas/postxconfig-NT-global_mpas_noah.txt \
-  postxconfig-NT-UFS-aerosol.txt \
-  postxconfig-NT-UFS-aerosol-F00.txt \
   ./aqm/postxconfig-NT-AQM.txt \
   ./dafs/postxconfig-NT-hrrr_dafs.txt \
   postxconfig-NT-wps.txt \
   ./gcafs/postxconfig-NT-gcafs.txt \
   ./gcafs/postxconfig-NT-gcafs-f00.txt \
   ./3drtma/postxconfig-NT-3drtma.txt \
-  ./arafs/postxconfig-NT-arafs.txt
+  ./arafs/postxconfig-NT-arafs.txt \
+  ./aigfs/postxconfig-NT-aigfs.txt
 
 .PHONY: all clean
 all: $(ALL_TXT)
@@ -79,8 +79,6 @@ clean:
 ./gfs/postxconfig-NT-gfs-f00-two.txt:       ./gfs/postcntrl_gfs_f00_two.xml       post_avblflds.xml
 ./gefs/postxconfig-NT-gefs.txt:             ./gefs/postcntrl_gefs.xml             post_avblflds.xml
 ./gefs/postxconfig-NT-gefs-f00.txt:         ./gefs/postcntrl_gefs_f00.xml         post_avblflds.xml
-./gefs/postxconfig-NT-gefs-aerosol.txt:     ./gefs/postcntrl_gefs_aerosol.xml     post_avblflds.xml
-./gefs/postxconfig-NT-gefs-f00-aerosol.txt: ./gefs/postcntrl_gefs_aerosol_f00.xml post_avblflds.xml
 ./wafs/postxconfig-NT-gfs-wafs-anl.txt:      ./wafs/postcntrl_gfs_wafs_anl.xml      post_avblflds.xml
 ./wafs/postxconfig-NT-gfs-wafs-ext.txt:      ./wafs/postcntrl_gfs_wafs_ext.xml      post_avblflds.xml
 ./wafs/postxconfig-NT-gfs-wafs.txt:          ./wafs/postcntrl_gfs_wafs.xml          post_avblflds.xml
@@ -106,12 +104,13 @@ postxconfig-NT-rap.txt:              rap_postcntrl.xml              post_avblfld
 ./rrfs/postxconfig-NT-rrfs_firewx.txt:     ./rrfs/rrfs_postcntrl_firewx.xml     post_avblflds.xml
 ./rrfs/postxconfig-NT-rrfs_firewx_f00.txt: ./rrfs/rrfs_postcntrl_firewx_f00.xml post_avblflds.xml
 ./rrfs/postxconfig-NT-rrfs_firewx_f01.txt: ./rrfs/rrfs_postcntrl_firewx_f01.xml post_avblflds.xml
-./mpas/postxconfig-NT-rrfs_mpas.txt:   ./mpas/rrfs_mpas_postcntrl.xml   post_avblflds.xml
+./mpas/postxconfig-NT-rrfs_mpas.txt: ./mpas/rrfs_mpas_postcntrl.xml   post_avblflds.xml
+./mpas/postxconfig-NT-rrfs_mpas_L55.txt:  ./mpas/rrfs_mpas_postcntrl_L55.xml  post_avblflds.xml
+./mpas/postxconfig-NT-rrfs_mpas_L65.txt:  ./mpas/rrfs_mpas_postcntrl_L65.xml  post_avblflds.xml
+./mpas/postxconfig-NT-rrfs_mpas_fwx1p25_L55.txt:  ./mpas/rrfs_mpas_fwx1p25_postcntrl_L55.xml  post_avblflds.xml
 ./mpas/postxconfig-NT-hfip_mpas.txt:   ./mpas/hfip_mpas_postcntrl.xml   post_avblflds.xml
 ./mpas/postxconfig-NT-global_mpas.txt: ./mpas/global_mpas_postcntrl.xml post_avblflds.xml
 ./mpas/postxconfig-NT-global_mpas_noah.txt: ./mpas/global_mpas_postcntrl_noah.xml post_avblflds.xml
-postxconfig-NT-UFS-aerosol.txt:      postcntrl_ufs_aerosol.xml      post_avblflds.xml
-postxconfig-NT-UFS-aerosol-F00.txt:  postcntrl_ufs_aerosol_f00.xml  post_avblflds.xml
 ./aqm/postxconfig-NT-AQM.txt:        ./aqm/aqm.xml                  post_avblflds.xml
 ./dafs/postxconfig-NT-hrrr_dafs.txt: ./dafs/hrrr_postcntrl_dafs.xml post_avblflds.xml
 postxconfig-NT-wps.txt:        postcntrl_wps.xml        post_avblflds.xml
@@ -119,6 +118,7 @@ postxconfig-NT-wps.txt:        postcntrl_wps.xml        post_avblflds.xml
 ./gcafs/postxconfig-NT-gcafs-f00.txt: ./gcafs/postcntrl_gcafs_f00.xml post_avblflds.xml
 ./3drtma/postxconfig-NT-3drtma.txt: ./3drtma/3drtma_postcntrl.xml post_avblflds.xml
 ./arafs/postxconfig-NT-arafs.txt: ./arafs/postcntrl_arafs.xml post_avblflds.xml
+./aigfs/postxconfig-NT-aigfs.txt: ./aigfs/postcntrl_aigfs.xml post_avblflds.xml
 
 %.txt:
 	$(PERL) $(PERLXML) $^ $@

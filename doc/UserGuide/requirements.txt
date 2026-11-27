@@ -8,7 +8,7 @@ alabaster==0.7.16
     # via sphinx
 babel==2.14.0
     # via sphinx
-certifi==2024.7.4
+certifi==2026.10.19
     # via requests
 charset-normalizer==3.3.2
     # via requests
@@ -18,7 +18,7 @@ docutils==0.20.1
     #   sphinx
     #   sphinx-rtd-theme
     #   sphinxcontrib-bibtex
-idna==3.7
+idna==3.15
     # via requests
 imagesize==1.4.1
     # via sphinx
@@ -36,12 +36,14 @@ pybtex==0.24.0
     #   sphinxcontrib-bibtex
 pybtex-docutils==1.0.3
     # via sphinxcontrib-bibtex
-pygments==2.17.2
+pygments==2.20.0
     # via sphinx
 pyyaml==6.0.1
     # via pybtex
-requests==2.32.4
-    # via sphinx
+requests==2.33.0
+    # via
+    #   -r requirements.in
+    #   sphinx
 six==1.16.0
     # via
     #   latexcodec
@@ -72,5 +74,5 @@ sphinxcontrib-qthelp==1.0.7
     # via sphinx
 sphinxcontrib-serializinghtml==1.1.10
     # via sphinx
-urllib3==2.6.3
+urllib3==2.8.0
     # via requests

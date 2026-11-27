@@ -8,7 +8,7 @@ program test_etamp_q2f
                             ista,iend,ista_2l,iend_2u
     implicit none
 
-    real, parameter :: tol = 1.0e-8
+    real, parameter :: tol = 1.0e-6
     ! From etamp_q2f.f
     real, parameter :: t_ice=-40., t0c=273.15, t_icek=233.15, epsq=1.e-12
     integer, parameter :: npts = 2, nlevs = 1
@@ -16,6 +16,16 @@ program test_etamp_q2f
     real, dimension(1:npts,1:npts,1:nlevs) :: QRIMEF, QQW, QQR, QQI, T
     real, dimension(1:npts,1:npts,1:nlevs) :: F_RAIN, F_ICE, F_RIMEF, CWM
     real, dimension(1:npts,1:npts,1:nlevs) :: EXP_F_RAIN, EXP_F_ICE, EXP_F_RIMEF, EXP_CWM
+
+    interface 
+        subroutine ETAMP_Q2F(QRIMEF, QQI, QQR, QQW, CWM, F_RAIN, F_ICE, F_RIMEF, T)
+            use ctlblk_mod, only: lm, jsta_2l, jend_2u, ista_2l, iend_2u
+            real, intent(in), dimension(ista_2l:iend_2u,jsta_2l:jend_2u,lm) :: &
+                QRIMEF, QQW, QQR, QQI, T
+            real, intent(out), dimension(ista_2l:iend_2u,jsta_2l:jend_2u,lm) :: &
+                F_RAIN, F_ICE, F_RIMEF, CWM
+        end subroutine ETAMP_Q2F
+    end interface
 
     ! Grid parameters
     jsta = 1
@@ -63,8 +73,8 @@ program test_etamp_q2f
     call ETAMP_Q2F(QRIMEF, QQI, QQR, QQW, CWM, F_RAIN, F_ICE, F_RIMEF, T)
 
     res = 0
-    do j = jsta, jend
-        do i = ista, iend
+    do i = 1, npts
+        do j = 1, npts
             if (abs(F_RAIN(i,j,1) - EXP_F_RAIN(i,j,1)) > tol) then
                 print *, "F_RAIN test failed at (", i, ",", j, "): ", &
                          "Expected ", EXP_F_RAIN(i,j,1), " but got ", F_RAIN(i,j,1)

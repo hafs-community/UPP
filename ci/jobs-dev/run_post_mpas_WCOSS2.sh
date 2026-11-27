@@ -38,8 +38,8 @@ postmsg "$logfile" "$msg"
 export POSTGPEXEC=${svndir}/exec/upp.x
 
 # specify forecast start time and hour
-export startdate=2025071400
-export fhr=018
+export startdate=2024052700
+export fhr=06
 export tmmark=tm00
 
 # specify your running and output directory
@@ -55,7 +55,7 @@ export HH=`echo $NEWDATE | cut -c9-10`
 
 cat > itag <<EOF
 &model_inputs
-fileName='$homedir/data_in/mpas/MPAS-A_out.${YY}-${MM}-${DD}_${HH}.00.00.nc'
+fileName='$homedir/data_in/mpas/mpassit.${YY}-${MM}-${DD}_${HH}.00.00.nc'
 IOFORM='netcdf'
 grib='grib2'
 DateStr='${YY}-${MM}-${DD}_${HH}:00:00'
@@ -63,7 +63,7 @@ MODELNAME='RAPR'
 SUBMODELNAME='MPAS'
 /
 &NAMPGB
-KPO=47,PO=1000.,975.,950.,925.,900.,875.,850.,825.,800.,775.,750.,725.,700.,675.,650.,625.,600.,575.,550.,525.,500.,475.,450.,425.,400.,375.,350.,325.,300.,275.,250.,225.,200.,175.,150.,125.,100.,70.,50.,30.,20.,10.,7.,5.,3.,2.,1.,
+KPO=40,PO=1013.2,1000.,975.,950.,925.,900.,875.,850.,825.,800.,775.,750.,725.,700.,675.,650.,625.,600.,575.,550.,525.,500.,475.,450.,425.,400.,375.,350.,325.,300.,275.,250.,225.,200.,175.,150.,125.,100.,75.,50.,
 /
 EOF
 
