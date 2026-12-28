@@ -2,14 +2,18 @@ help([[
 Load environment to build UPP on nimbus
 ]])
 
-prepend_path("MODULEPATH", "/opt/intel/oneapi/mpi/2021.18/etc/modulefiles/mpi")
-prepend_path("MODULEPATH", "/lfs/work/alexander_richert/stack/spack-stack/envs/nco-core-gcc-11.5.0/modules_flat/Core")
-prepend_path("MODULEPATH", "/lfs/work/alexander_richert/stack/spack-stack/envs/crtm-2.4.0.1-flags-oneapi-2026.1.0-addon/modules_flat/Core")
+load("tbb/2023.1")
+load("compiler-rt/2026.1.1")
+load("umf/1.1.0")
+load("tcm/1.5")
+load("compiler/2026.1.1")
+load("mpi/2021.18")
+
+prepend_path("MODULEPATH", "/lfs-c1a/work/alexander_richert/stack/spack-stack/envs/nco-core-gcc-11.5.0/modules_flat/Core")
+prepend_path("MODULEPATH", "/lfs-c1a/work/alexander_richert/stack/spack-stack/envs/crtm-2.4.0.1-flags-oneapi-2026.1.0-addon/modules_flat/Core")
 
 cmake_ver=os.getenv("cmake_ver") or "3.31.11"
 load(pathJoin("cmake", cmake_ver))
-
-
 
 local ufs_modules = {
   {["jasper"]          = "4.2.8" },
